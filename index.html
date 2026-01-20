@@ -1,0 +1,440 @@
+import React, { useState, useEffect } from 'react';
+import { ShoppingCart, Search, Menu, X, BookOpen, Star, Trash2, Facebook, Instagram, Twitter, ChevronRight } from 'lucide-react';
+
+// --- MOCK DATA (Dữ liệu giả lập) ---
+// Sử dụng ảnh chất lượng cao từ Unsplash (Ảnh cũ)
+const BOOKS = [
+  {
+    id: 1,
+    title: "Nhà Giả Kim",
+    author: "Paulo Coelho",
+    price: 79000,
+    category: "Văn học",
+    image: "https://images.unsplash.com/photo-1544947950-fa07a98d237f?auto=format&fit=crop&q=80&w=800", 
+    rating: 5,
+    description: "Cuốn sách bán chạy nhất mọi thời đại về hành trình theo đuổi ước mơ."
+  },
+  {
+    id: 2,
+    title: "Đắc Nhân Tâm",
+    author: "Dale Carnegie",
+    price: 86000,
+    category: "Kỹ năng",
+    image: "https://images.unsplash.com/photo-1589829085413-56de8ae18c73?auto=format&fit=crop&q=80&w=800",
+    rating: 4.8,
+    description: "Nghệ thuật thu phục lòng người và giao tiếp hiệu quả."
+  },
+  {
+    id: 3,
+    title: "Hoàng Tử Bé",
+    author: "Antoine de Saint-Exupéry",
+    price: 45000,
+    category: "Thiếu nhi",
+    image: "https://images.unsplash.com/photo-1512820790803-83ca734da794?auto=format&fit=crop&q=80&w=800",
+    rating: 5,
+    description: "Một câu chuyện ngụ ngôn đầy chất thơ về ý nghĩa cuộc sống."
+  },
+  {
+    id: 4,
+    title: "Sapiens: Lược Sử Loài Người",
+    author: "Yuval Noah Harari",
+    price: 155000,
+    category: "Khoa học",
+    image: "https://images.unsplash.com/photo-1457369804613-52c61a468e7d?auto=format&fit=crop&q=80&w=800",
+    rating: 4.9,
+    description: "Hành trình của loài người từ vượn cổ đại đến trí tuệ nhân tạo."
+  },
+  {
+    id: 5,
+    title: "Tuổi Trẻ Đáng Giá Bao Nhiêu",
+    author: "Rosie Nguyễn",
+    price: 68000,
+    category: "Kỹ năng",
+    // Đã thay thế ảnh mới cho cuốn này
+    image: "https://images.unsplash.com/photo-1506880018603-83d5b814b5a6?auto=format&fit=crop&q=80&w=800",
+    rating: 4.5,
+    description: "Cuốn sách truyền cảm hứng cho người trẻ Việt Nam."
+  },
+  {
+    id: 6,
+    title: "Rừng Na Uy",
+    author: "Haruki Murakami",
+    price: 105000,
+    category: "Văn học",
+    image: "https://images.unsplash.com/photo-1516979187457-637abb4f9353?auto=format&fit=crop&q=80&w=800",
+    rating: 4.6,
+    description: "Một câu chuyện tình yêu đầy ám ảnh và nỗi cô đơn."
+  },
+  {
+    id: 7,
+    title: "Kinh Tế Học Hài Hước",
+    author: "Steven D. Levitt",
+    price: 110000,
+    category: "Kinh tế",
+    image: "https://images.unsplash.com/photo-1554224155-8d04cb21cd6c?auto=format&fit=crop&q=80&w=800",
+    rating: 4.7,
+    description: "Khám phá những mặt ẩn giấu của mọi thứ xung quanh ta."
+  },
+  {
+    id: 8,
+    title: "Dế Mèn Phiêu Lưu Ký",
+    author: "Tô Hoài",
+    price: 35000,
+    category: "Thiếu nhi",
+    image: "https://images.unsplash.com/photo-1535905557558-afc4877a26fc?auto=format&fit=crop&q=80&w=800",
+    rating: 5,
+    description: "Tác phẩm văn học thiếu nhi kinh điển của Việt Nam."
+  },
+];
+
+const CATEGORIES = ["Tất cả", "Văn học", "Kỹ năng", "Kinh tế", "Thiếu nhi", "Khoa học"];
+
+// --- COMPONENTS ---
+
+const formatCurrency = (amount) => {
+  return new Intl.NumberFormat('vi-VN', { style: 'currency', currency: 'VND' }).format(amount);
+};
+
+const getFallbackImage = (title) => {
+  const encodedTitle = encodeURIComponent(title);
+  return `https://placehold.co/400x600/e2e8f0/1e293b?text=${encodedTitle}&font=merriweather`;
+};
+
+export default function App() {
+  const [cart, setCart] = useState([]);
+  const [isCartOpen, setIsCartOpen] = useState(false);
+  const [searchTerm, setSearchTerm] = useState("");
+  const [selectedCategory, setSelectedCategory] = useState("Tất cả");
+  const [toastMessage, setToastMessage] = useState(null);
+
+  const addToCart = (book) => {
+    setCart(prevCart => {
+      const existingItem = prevCart.find(item => item.id === book.id);
+      if (existingItem) {
+        return prevCart.map(item =>
+          item.id === book.id ? { ...item, quantity: item.quantity + 1 } : item
+        );
+      }
+      return [...prevCart, { ...book, quantity: 1 }];
+    });
+    showToast(`Đã thêm "${book.title}" vào giỏ!`);
+  };
+
+  const removeFromCart = (bookId) => {
+    setCart(prevCart => prevCart.filter(item => item.id !== bookId));
+  };
+
+  const cartTotal = cart.reduce((total, item) => total + (item.price * item.quantity), 0);
+  const totalItems = cart.reduce((sum, item) => sum + item.quantity, 0);
+
+  const showToast = (msg) => {
+    setToastMessage(msg);
+    setTimeout(() => setToastMessage(null), 3000);
+  };
+
+  const filteredBooks = BOOKS.filter(book => {
+    const matchesSearch = book.title.toLowerCase().includes(searchTerm.toLowerCase()) || 
+                          book.author.toLowerCase().includes(searchTerm.toLowerCase());
+    const matchesCategory = selectedCategory === "Tất cả" || book.category === selectedCategory;
+    return matchesSearch && matchesCategory;
+  });
+
+  return (
+    <div className="min-h-screen bg-gray-50 font-sans text-slate-800">
+      
+      {/* --- HEADER --- */}
+      <header className="sticky top-0 z-40 bg-white shadow-sm">
+        <div className="container mx-auto px-4 h-16 flex items-center justify-between">
+          <div className="flex items-center gap-2 cursor-pointer" onClick={() => {setSelectedCategory("Tất cả"); setSearchTerm("")}}>
+            <BookOpen className="text-emerald-600 w-8 h-8" />
+            <span className="text-2xl font-bold text-emerald-800 tracking-tight">Trạm Đọc</span>
+          </div>
+
+          <div className="hidden md:flex flex-1 max-w-lg mx-8 relative">
+            <input
+              type="text"
+              placeholder="Tìm sách, tác giả..."
+              className="w-full pl-10 pr-4 py-2 rounded-full border border-gray-200 bg-gray-50 focus:outline-none focus:ring-2 focus:ring-emerald-500 transition-all"
+              value={searchTerm}
+              onChange={(e) => setSearchTerm(e.target.value)}
+            />
+            <Search className="absolute left-3 top-2.5 text-gray-400 w-5 h-5" />
+          </div>
+
+          <div className="flex items-center gap-4">
+            <button 
+              className="relative p-2 hover:bg-gray-100 rounded-full transition-colors"
+              onClick={() => setIsCartOpen(true)}
+            >
+              <ShoppingCart className="w-6 h-6 text-gray-700" />
+              {totalItems > 0 && (
+                <span className="absolute top-0 right-0 bg-red-500 text-white text-xs font-bold w-5 h-5 flex items-center justify-center rounded-full animate-bounce">
+                  {totalItems}
+                </span>
+              )}
+            </button>
+            <button className="md:hidden p-2">
+              <Menu className="w-6 h-6" />
+            </button>
+          </div>
+        </div>
+
+        <div className="md:hidden px-4 pb-3">
+          <div className="relative">
+            <input
+              type="text"
+              placeholder="Tìm kiếm..."
+              className="w-full pl-10 pr-4 py-2 rounded-lg border border-gray-200 bg-gray-50 text-sm"
+              value={searchTerm}
+              onChange={(e) => setSearchTerm(e.target.value)}
+            />
+            <Search className="absolute left-3 top-2.5 text-gray-400 w-4 h-4" />
+          </div>
+        </div>
+      </header>
+
+      {/* --- HERO SECTION --- */}
+      <div className="bg-emerald-900 text-white py-12 md:py-20 relative overflow-hidden">
+        {/* Background Pattern */}
+        <div className="absolute inset-0 opacity-10 bg-[url('https://images.unsplash.com/photo-1507842217153-e5974205439b?auto=format&fit=crop&q=80&w=1600')] bg-cover bg-center"></div>
+        
+        <div className="container mx-auto px-4 flex flex-col md:flex-row items-center justify-between gap-8 relative z-10">
+          <div className="md:w-1/2 space-y-4 text-center md:text-left">
+            <span className="inline-block px-3 py-1 bg-emerald-800 text-emerald-200 rounded-full text-sm font-medium mb-2 backdrop-blur-sm">
+              Khuyến mãi mùa hè
+            </span>
+            <h1 className="text-4xl md:text-5xl font-bold leading-tight">
+              Khám phá thế giới qua từng trang sách
+            </h1>
+            <p className="text-emerald-100 text-lg">
+              Giảm giá lên đến 30% cho các đầu sách văn học và kỹ năng sống trong tháng này.
+            </p>
+            <button className="mt-4 px-6 py-3 bg-white text-emerald-900 font-bold rounded-full hover:bg-emerald-50 transition-colors shadow-lg">
+              Mua ngay
+            </button>
+          </div>
+          
+          <div className="md:w-1/2 flex justify-center">
+             <div className="relative w-64 h-80 bg-orange-100 rounded-r-lg shadow-2xl transform rotate-[-6deg] border-l-4 border-l-orange-800 flex items-center justify-center p-6 hover:rotate-0 transition-transform duration-500 cursor-pointer group">
+                <div className="text-center group-hover:scale-105 transition-transform">
+                    <div className="text-orange-900 font-serif font-bold text-2xl mb-2">BOOK</div>
+                    <div className="w-12 h-1 bg-orange-800 mx-auto mb-2"></div>
+                    <div className="text-orange-800 text-sm">Best Seller 2024</div>
+                </div>
+                <div className="absolute top-0 right-0 h-full w-4 bg-gradient-to-l from-black/10 to-transparent"></div>
+             </div>
+          </div>
+        </div>
+      </div>
+
+      {/* --- MAIN CONTENT --- */}
+      <main className="container mx-auto px-4 py-8">
+        
+        <div className="flex flex-wrap gap-2 mb-8 justify-center md:justify-start">
+          {CATEGORIES.map(cat => (
+            <button
+              key={cat}
+              onClick={() => setSelectedCategory(cat)}
+              className={`px-4 py-2 rounded-full text-sm font-medium transition-all ${
+                selectedCategory === cat 
+                  ? 'bg-emerald-600 text-white shadow-md' 
+                  : 'bg-white text-gray-600 hover:bg-gray-100 border border-gray-200'
+              }`}
+            >
+              {cat}
+            </button>
+          ))}
+        </div>
+
+        <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6">
+          {filteredBooks.length > 0 ? (
+            filteredBooks.map(book => (
+              <div key={book.id} className="bg-white rounded-xl shadow-sm hover:shadow-xl transition-shadow duration-300 overflow-hidden flex flex-col group border border-gray-100">
+                <div className="h-48 md:h-64 relative overflow-hidden bg-gray-100">
+                  <img 
+                    src={book.image} 
+                    alt={book.title}
+                    className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-110"
+                    onError={(e) => {
+                      e.target.onerror = null; 
+                      e.target.src = getFallbackImage(book.title);
+                    }}
+                  />
+                  
+                  <div className="absolute top-3 right-3 bg-white px-2 py-1 rounded-full text-xs font-bold shadow-sm flex items-center gap-1 z-10">
+                    <Star className="w-3 h-3 text-yellow-500 fill-yellow-500" />
+                    {book.rating}
+                  </div>
+                </div>
+
+                <div className="p-4 flex flex-col flex-1">
+                  <div className="text-xs text-emerald-600 font-semibold mb-1 uppercase tracking-wide">{book.category}</div>
+                  <h3 className="font-bold text-gray-800 text-lg mb-1 line-clamp-1" title={book.title}>{book.title}</h3>
+                  <p className="text-gray-500 text-sm mb-3">{book.author}</p>
+                  
+                  <div className="mt-auto flex items-center justify-between">
+                    <span className="text-lg font-bold text-gray-900">{formatCurrency(book.price)}</span>
+                    <button 
+                      onClick={() => addToCart(book)}
+                      className="bg-emerald-100 text-emerald-700 hover:bg-emerald-600 hover:text-white p-2 rounded-full transition-colors"
+                      title="Thêm vào giỏ"
+                    >
+                      <ShoppingCart className="w-5 h-5" />
+                    </button>
+                  </div>
+                </div>
+              </div>
+            ))
+          ) : (
+            <div className="col-span-full text-center py-20 text-gray-500">
+              <BookOpen className="w-16 h-16 mx-auto mb-4 text-gray-300" />
+              <p className="text-lg">Không tìm thấy cuốn sách nào phù hợp.</p>
+              <button onClick={() => {setSearchTerm(""); setSelectedCategory("Tất cả")}} className="mt-2 text-emerald-600 hover:underline">
+                Xem tất cả sách
+              </button>
+            </div>
+          )}
+        </div>
+      </main>
+
+      {/* --- CART DRAWER --- */}
+      <div className={`fixed inset-0 z-50 transform transition-transform duration-300 ${isCartOpen ? 'translate-x-0' : 'translate-x-full'}`}>
+        <div className="absolute inset-0 bg-black/50" onClick={() => setIsCartOpen(false)}></div>
+        <div className="absolute right-0 top-0 h-full w-full max-w-md bg-white shadow-2xl flex flex-col">
+          <div className="p-4 border-b flex items-center justify-between bg-gray-50">
+            <h2 className="text-xl font-bold text-gray-800 flex items-center gap-2">
+              <ShoppingCart className="w-5 h-5" /> Giỏ hàng ({totalItems})
+            </h2>
+            <button onClick={() => setIsCartOpen(false)} className="p-2 hover:bg-gray-200 rounded-full">
+              <X className="w-6 h-6 text-gray-600" />
+            </button>
+          </div>
+
+          <div className="flex-1 overflow-y-auto p-4 space-y-4">
+            {cart.length === 0 ? (
+              <div className="h-full flex flex-col items-center justify-center text-gray-500 space-y-4">
+                <ShoppingCart className="w-16 h-16 text-gray-200" />
+                <p>Giỏ hàng của bạn đang trống.</p>
+                <button 
+                  onClick={() => setIsCartOpen(false)}
+                  className="text-emerald-600 font-medium hover:underline"
+                >
+                  Tiếp tục mua sắm
+                </button>
+              </div>
+            ) : (
+              cart.map(item => (
+                <div key={item.id} className="flex gap-4 p-3 border rounded-lg hover:bg-gray-50 transition-colors">
+                  <div className="w-16 h-20 rounded-md overflow-hidden bg-gray-100 flex-shrink-0 border border-gray-200">
+                    <img 
+                      src={item.image} 
+                      alt={item.title} 
+                      className="w-full h-full object-cover"
+                      onError={(e) => {
+                        e.target.onerror = null;
+                        e.target.src = getFallbackImage(item.title);
+                      }}
+                    />
+                  </div>
+                  <div className="flex-1">
+                    <h4 className="font-bold text-gray-800 line-clamp-1">{item.title}</h4>
+                    <p className="text-sm text-gray-500 mb-2">{item.author}</p>
+                    <div className="flex items-center justify-between">
+                      <span className="text-emerald-700 font-bold">{formatCurrency(item.price)}</span>
+                      <div className="flex items-center gap-3">
+                        <span className="text-sm bg-gray-100 px-2 py-1 rounded text-gray-600">x{item.quantity}</span>
+                        <button 
+                          onClick={() => removeFromCart(item.id)}
+                          className="text-red-400 hover:text-red-600 p-1"
+                        >
+                          <Trash2 className="w-4 h-4" />
+                        </button>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              ))
+            )}
+          </div>
+
+          {cart.length > 0 && (
+            <div className="p-4 border-t bg-gray-50 space-y-4">
+              <div className="flex justify-between items-center text-lg font-bold text-gray-800">
+                <span>Tổng cộng:</span>
+                <span className="text-emerald-700 text-xl">{formatCurrency(cartTotal)}</span>
+              </div>
+              <button 
+                className="w-full bg-emerald-600 text-white py-3 rounded-xl font-bold text-lg hover:bg-emerald-700 transition-colors shadow-lg flex items-center justify-center gap-2"
+                onClick={() => alert(`Cảm ơn bạn đã mua hàng! Tổng thanh toán: ${formatCurrency(cartTotal)}`)}
+              >
+                Thanh toán ngay <ChevronRight className="w-5 h-5" />
+              </button>
+            </div>
+          )}
+        </div>
+      </div>
+
+      <footer className="bg-gray-900 text-gray-300 py-12">
+        <div className="container mx-auto px-4 grid grid-cols-1 md:grid-cols-4 gap-8">
+          <div>
+            <div className="flex items-center gap-2 mb-4 text-white">
+              <BookOpen className="w-6 h-6" />
+              <span className="text-xl font-bold">Trạm Đọc</span>
+            </div>
+            <p className="text-sm leading-relaxed">
+              Nơi lan tỏa tri thức và văn hóa đọc đến mọi người. Chúng tôi cam kết cung cấp sách thật, giá trị thật.
+            </p>
+          </div>
+          <div>
+            <h4 className="text-white font-bold mb-4">Hỗ trợ</h4>
+            <ul className="space-y-2 text-sm">
+              <li><a href="#" className="hover:text-emerald-400">Chính sách đổi trả</a></li>
+              <li><a href="#" className="hover:text-emerald-400">Phí vận chuyển</a></li>
+              <li><a href="#" className="hover:text-emerald-400">Phương thức thanh toán</a></li>
+            </ul>
+          </div>
+          <div>
+            <h4 className="text-white font-bold mb-4">Liên hệ</h4>
+            <ul className="space-y-2 text-sm">
+              <li>Hotline: 1900 1234</li>
+              <li>Email: cskh@tramdoc.vn</li>
+              <li>Địa chỉ: Hà Nội, Việt Nam</li>
+            </ul>
+          </div>
+          <div>
+            <h4 className="text-white font-bold mb-4">Kết nối</h4>
+            <div className="flex gap-4">
+              <a href="#" className="hover:text-emerald-400"><Facebook className="w-5 h-5" /></a>
+              <a href="#" className="hover:text-emerald-400"><Instagram className="w-5 h-5" /></a>
+              <a href="#" className="hover:text-emerald-400"><Twitter className="w-5 h-5" /></a>
+            </div>
+          </div>
+        </div>
+        <div className="border-t border-gray-800 mt-8 pt-8 text-center text-sm text-gray-500">
+          © 2024 Trạm Đọc. All rights reserved.
+        </div>
+      </footer>
+
+      {toastMessage && (
+        <div className="fixed bottom-4 left-1/2 transform -translate-x-1/2 bg-gray-800 text-white px-6 py-3 rounded-full shadow-lg z-[60] animate-fade-in-up flex items-center gap-2">
+          <div className="bg-green-500 rounded-full p-1">
+            <svg className="w-3 h-3 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="3" d="M5 13l4 4L19 7" />
+            </svg>
+          </div>
+          {toastMessage}
+        </div>
+      )}
+
+      <style>{`
+        @keyframes fade-in-up {
+          from { opacity: 0; transform: translate(-50%, 20px); }
+          to { opacity: 1; transform: translate(-50%, 0); }
+        }
+        .animate-fade-in-up {
+          animation: fade-in-up 0.3s ease-out;
+        }
+      `}</style>
+    </div>
+  );
+}
